@@ -1,5 +1,5 @@
 // Yerima Prep service worker: keeps the app working offline
-const CACHE = "yerima-prep-v31";
+const CACHE = "yerima-prep-v32";
 
 const FILES = [
   "./", "index.html", "welcome.html", "topics.html", "question.html",
