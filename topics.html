@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Physics topics · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="top">
+    <a href="index.html" class="back">← Home</a>
+    <p class="headline" id="subject-name">Physics</p>
+    <p class="subline" id="summary"></p>
+  </header>
+
+  <main>
+    <div id="topic-groups"></div>
+
+    <div class="tip">
+      💡 New topics are added every week during the beta.
+    </div>
+  </main>
+
+  <script src="questions.js"></script>
+  <script>
+    // Which subject? From the link, else the last one used, else Physics
+    const params = new URLSearchParams(window.location.search);
+    const subject = params.get("subject") || localStorage.getItem("subject") || "Physics";
+    localStorage.setItem("subject", subject);
+    document.getElementById("subject-name").textContent = subject;
+    document.title = subject + " topics · Yerima Prep";
+
+    const trials = JSON.parse(localStorage.getItem("trials") || "[]")
+      .filter(function (tr) { return (tr.subject || "Physics") === subject; });
+    const box = document.getElementById("topic-groups");
+    const myTopics = TOPICS.filter(function (t) { return t.subject === subject; });
+    const myQuestions = QUESTIONS.filter(function (q) { return q.subject === subject; });
+
+    let ready = 0;
+    let lastSection = "";
+
+    myTopics.forEach(function (t, i) {
+
+      // 1. A new section? Write its heading first
+      if (t.section !== lastSection) {
+        const heading = document.createElement("h2");
+        heading.className = "section-title";
+        heading.textContent = t.section;
+        box.appendChild(heading);
+        lastSection = t.section;
+      }
+
+      // 2. How many questions does this topic have?
+      const count = myQuestions.filter(function (q) { return q.topic === t.topic; }).length;
+
+      // 3. The student's trials for this topic
+      const mine = trials.filter(function (tr) { return tr.topic === t.topic; });
+
+      // 4. Build the row
+      let row;
+      if (count > 0) {
+        ready = ready + 1;
+        row = document.createElement("a");
+        row.href = "question.html?subject=" + subject + "&topic=" + encodeURIComponent(t.topic) + "&n=0";
+        row.className = "topic";
+
+        let meta = count + " questions";
+        let right = '<span class="arrow">›</span>';
+        if (mine.length > 0) {
+          const last = mine[mine.length - 1];
+          const pct = Math.round(last.correct / last.total * 100);
+          meta = count + " questions · " + mine.length + (mine.length === 1 ? " trial" : " trials");
+          right = '<span class="topic-score">' + pct + '%</span>';
+        }
+
+        row.innerHTML =
+          '<span class="num">' + t.topic_id + '</span>' +
+          '<span class="topic-info"><span class="topic-name">' + t.topic + '</span>' +
+          '<span class="topic-meta">' + meta + '</span></span>' + right;
+      } else {
+        row = document.createElement("div");
+        row.className = "topic soon";
+        row.innerHTML =
+          '<span class="num">' + t.topic_id + '</span>' +
+          '<span class="topic-info"><span class="topic-name">' + t.topic + '</span>' +
+          '<span class="topic-meta">Coming soon</span></span>';
+      }
+
+      box.appendChild(row);
+    });
+
+    // 5. The summary line in the header
+    document.getElementById("summary").textContent =
+      ready + " of " + myTopics.length + " topics ready · " + myQuestions.length + " questions";
+  </script>
+    <script src="nav.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

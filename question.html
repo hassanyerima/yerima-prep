@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Question · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="top">
+    <a href="topics.html" class="back" id="back">← Topics</a>
+    <p class="headline" id="topic-name"></p>
+    <p class="subline" id="counter"></p>
+    <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+  </header>
+
+  <main>
+    <p class="question" id="question-text"></p>
+    <div id="diagram" class="diagram" hidden></div>
+    <div class="options" id="options"></div>
+
+    <p id="result" class="result"></p>
+
+    <button id="check" class="btn" disabled>Check answer</button>
+    <a id="solution" class="btn" hidden>See full solution</a>
+    <a id="next" class="btn-outline" hidden>Next question</a>
+  </main>
+
+  <script src="questions.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const subject = params.get("subject") || "Physics";
+    const topic = params.get("topic") || "Elasticity";
+    const n = Number(params.get("n") || 0);
+    const list = QUESTIONS.filter(function (q) { return q.subject === subject && q.topic === topic; });
+    const where = "subject=" + subject + "&topic=" + encodeURIComponent(topic);
+    document.getElementById("back").href = "topics.html?subject=" + subject;
+
+    document.getElementById("topic-name").textContent = topic;
+
+    const checkBtn = document.getElementById("check");
+    const result = document.getElementById("result");
+    const solutionLink = document.getElementById("solution");
+    const nextLink = document.getElementById("next");
+
+    if (list.length === 0) {
+      document.getElementById("question-text").textContent =
+        "Questions for this topic are coming soon. Please choose another topic.";
+      checkBtn.hidden = true;
+    } else {
+      const q = list[n];
+      const correct = q.correct_option.trim();
+
+      document.getElementById("counter").textContent = "Question " + (n + 1) + " of " + list.length;
+      document.getElementById("bar-fill").style.width = ((n + 1) / list.length * 100) + "%";
+      document.getElementById("question-text").textContent = q.question;
+      if (q.diagram) { const d = document.getElementById("diagram"); d.innerHTML = q.diagram; d.hidden = false; }
+
+      const box = document.getElementById("options");
+      ["A", "B", "C", "D"].forEach(function (letter) {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.dataset.letter = letter;
+        btn.innerHTML = '<span class="letter">' + letter + '</span> ' + q["option_" + letter.toLowerCase()];
+        box.appendChild(btn);
+      });
+
+      let picked = null;
+      let checked = false;
+      const options = document.querySelectorAll(".option");
+
+      options.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (checked) return;
+          options.forEach(function (o) { o.classList.remove("picked"); });
+          btn.classList.add("picked");
+          picked = btn.dataset.letter;
+          checkBtn.disabled = false;
+        });
+      });
+
+      checkBtn.addEventListener("click", function () {
+        checked = true;
+        options.forEach(function (o) {
+          if (o.dataset.letter === correct) o.classList.add("right");
+          else if (o.dataset.letter === picked) o.classList.add("wrong");
+        });
+
+        if (picked === correct) {
+          result.textContent = "✅ Correct! Well done.";
+          result.classList.add("good");
+        } else {
+          result.textContent = "❌ Not quite. The correct answer is " + correct + ".";
+          result.classList.add("bad");
+        }
+
+        // ================= SAVE THE SCORE =================
+        // 1. Get this round's counter (or start a new one on question 1)
+        let run = JSON.parse(localStorage.getItem("run") || "{}");
+        if (n === 0 || run.topic !== topic || run.subject !== subject) {
+          run = { subject: subject, topic: topic, correct: 0 };
+        }
+        if (picked === correct) {
+          run.correct = run.correct + 1;
+        }
+        localStorage.setItem("run", JSON.stringify(run));
+
+        // 2. On the last question, save the finished trial
+        if (n + 1 === list.length) {
+          const trials = JSON.parse(localStorage.getItem("trials") || "[]");
+          trials.push({
+            subject: subject,
+            topic: topic,
+            date: new Date().toISOString().slice(0, 10),
+            correct: run.correct,
+            total: list.length
+          });
+          localStorage.setItem("trials", JSON.stringify(trials));
+          localStorage.removeItem("run");
+
+          result.textContent += "  Topic finished: " + run.correct + " of " + list.length + " correct. Saved!";
+        }
+        // ==================================================
+
+        solutionLink.href = "solution.html?" + where + "&n=" + n;
+        if (n + 1 < list.length) {
+          nextLink.href = "question.html?" + where + "&n=" + (n + 1);
+        } else {
+          nextLink.href = "result.html?" + where;
+          nextLink.textContent = "See my score";
+        }
+
+        checkBtn.hidden = true;
+        solutionLink.hidden = false;
+        nextLink.hidden = false;
+      });
+    }
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

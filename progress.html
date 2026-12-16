@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My progress · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="top">
+    <a href="index.html" class="back">← Home</a>
+    <p class="headline">My progress</p>
+    <p class="subline" id="subject-line">Physics</p>
+    <div class="stats">
+      <div class="stat"><span class="stat-num" id="tests">0</span><span class="stat-label">tests taken</span></div>
+      <div class="stat"><span class="stat-num" id="questions">0</span><span class="stat-label">questions</span></div>
+      <div class="stat"><span class="stat-num" id="average">–</span><span class="stat-label">average</span></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <a class="tab" id="tab-Physics" href="progress.html?subject=Physics">⚛️ Physics</a>
+      <a class="tab" id="tab-Chemistry" href="progress.html?subject=Chemistry">🧪 Chemistry</a>
+      <a class="tab" id="tab-Biology" href="progress.html?subject=Biology">🌿 Biology</a>
+      <a class="tab" id="tab-Mathematics" href="progress.html?subject=Mathematics">➗ Maths</a>
+    </div>
+
+    <h2>Your topics</h2>
+    <div class="topic-list" id="topic-list"></div>
+
+    <div class="history" id="history"></div>
+  </main>
+
+  <script src="questions.js"></script>
+  <script>
+    // Which subject? From the link, else the last one used, else Physics
+    const params = new URLSearchParams(window.location.search);
+    const subject = params.get("subject") || localStorage.getItem("subject") || "Physics";
+    localStorage.setItem("subject", subject);
+    document.getElementById("subject-line").textContent = subject;
+    document.getElementById("tab-" + subject).classList.add("active");
+
+    // This subject's trials only (old trials have no subject: they are Physics)
+    const trials = JSON.parse(localStorage.getItem("trials") || "[]")
+      .filter(function (t) { return (t.subject || "Physics") === subject; });
+
+    // Topics in syllabus order, but only the ones this student has tried
+    const MY_TOPICS = TOPICS
+      .filter(function (t) { return t.subject === subject; })
+      .map(function (t) { return t.topic; })
+      .filter(function (name) { return trials.some(function (tr) { return tr.topic === name; }); });
+
+    function pct(t) { return Math.round(t.correct / t.total * 100); }
+    function trialsFor(topic) { return trials.filter(function (t) { return t.topic === topic; }); }
+
+    // ---------- Top numbers ----------
+    let questions = 0;
+    trials.forEach(function (t) { questions += t.total; });
+
+    const latestScores = [];
+    MY_TOPICS.forEach(function (topic) {
+      const list = trialsFor(topic);
+      if (list.length > 0) latestScores.push(pct(list[list.length - 1]));
+    });
+
+    document.getElementById("tests").textContent = trials.length;
+    document.getElementById("questions").textContent = questions;
+    if (latestScores.length > 0) {
+      let sum = 0;
+      latestScores.forEach(function (s) { sum += s; });
+      document.getElementById("average").textContent = Math.round(sum / latestScores.length) + "%";
+    }
+
+    // ---------- Which topic is open? (first one with trials) ----------
+    let selected = trials.length > 0 ? trials[trials.length - 1].topic : null;
+
+    // ---------- Draw the topic rows ----------
+    function drawTopics() {
+      const box = document.getElementById("topic-list");
+      box.innerHTML = "";
+
+      MY_TOPICS.forEach(function (topic) {
+        const list = trialsFor(topic);
+        let right = '<span class="topic-meta">Not started</span>';
+        let meta = "No trials yet";
+
+        if (list.length > 0) {
+          const latest = pct(list[list.length - 1]);
+          meta = list.length + (list.length === 1 ? " trial" : " trials");
+          let change = '<span class="change">New</span>';
+          if (list.length > 1) {
+            const diff = latest - pct(list[list.length - 2]);
+            if (diff > 0) change = '<span class="change up">▲ +' + diff + '</span>';
+            else if (diff < 0) change = '<span class="change down">▼ ' + diff + '</span>';
+            else change = '<span class="change">= 0</span>';
+          }
+          right = change + '<span class="latest">' + latest + '%</span>';
+        }
+
+        const row = document.createElement("button");
+        row.className = "topic topic-btn" + (topic === selected ? " selected" : "");
+        row.innerHTML =
+          '<span class="topic-info"><span class="topic-name">' + topic + '</span>' +
+          '<span class="topic-meta">' + meta + '</span></span>' + right;
+
+        row.addEventListener("click", function () {
+          selected = topic;
+          drawTopics();
+          drawHistory();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    // ---------- Draw the trial history of the selected topic ----------
+    function drawHistory() {
+      const box = document.getElementById("history");
+      const list = trialsFor(selected);
+      const retake = "question.html?subject=" + subject + "&topic=" + encodeURIComponent(selected) + "&n=0";
+
+      if (list.length === 0) {
+        box.innerHTML =
+          '<p class="history-title">' + selected + ': your trials</p>' +
+          '<p class="topic-meta">You haven\'t taken this test yet.</p>' +
+          '<a class="btn" href="' + retake + '">Start ' + selected + ' test</a>';
+        return;
+      }
+
+      const first = pct(list[0]);
+      const last = pct(list[list.length - 1]);
+      let best = 0;
+      list.forEach(function (t) { if (pct(t) > best) best = pct(t); });
+
+      let summary;
+      if (list.length === 1) summary = "First trial: " + last + "%. Retake to track your improvement.";
+      else if (last > first) summary = "Up " + (last - first) + " points since your first trial. Best: " + best + "%.";
+      else summary = "Best so far: " + best + "%. Keep practising, you'll get there.";
+
+      let bars = "";
+      let rows = "";
+      list.forEach(function (t, i) {
+        const p = pct(t);
+        const isLast = i === list.length - 1;
+        bars +=
+          '<div class="bar-col">' +
+          '<span class="bar-label' + (isLast ? ' latest-label' : '') + '">' + p + '%</span>' +
+          '<div class="bar-rect' + (isLast ? ' latest-bar' : '') + '" style="height:' + Math.max(p, 3) + 'px"></div>' +
+          '</div>';
+        rows =
+          '<div class="trial-row"><span><strong>Trial ' + (i + 1) + '</strong>' + (isLast ? ' (latest)' : '') + '</span>' +
+          '<span>' + t.date + ' · ' + t.correct + ' of ' + t.total + ' correct</span></div>' + rows;
+      });
+
+      box.innerHTML =
+        '<p class="history-title">' + selected + ': your trials</p>' +
+        '<p class="topic-meta">' + summary + '</p>' +
+        '<div class="bars">' + bars + '</div>' +
+        rows +
+        '<a class="btn" href="' + retake + '">Retake this test</a>' +
+        '<p class="topic-meta small">Each retake adds a new trial. Old scores stay here.</p>';
+    }
+
+    if (selected === null) {
+      document.getElementById("topic-list").innerHTML =
+        '<p class="topic-meta">You have not finished any ' + subject + ' test yet. Pick a topic and try your first one.</p>' +
+        '<a class="btn" href="topics.html?subject=' + subject + '">Choose a topic</a>';
+      document.getElementById("history").hidden = true;
+    } else {
+      drawTopics();
+      drawHistory();
+    }
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

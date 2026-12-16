@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your score · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="top">
+    <a href="topics.html" class="back" id="back">← Topics</a>
+    <p class="headline" id="title">Your score</p>
+    <p class="subline" id="when"></p>
+  </header>
+
+  <main class="result-page">
+    <div class="score-ring" id="ring">
+      <div class="score-inner">
+        <span class="score-big" id="score-big"></span>
+        <span class="score-pct" id="score-pct"></span>
+      </div>
+    </div>
+
+    <p class="score-message" id="message"></p>
+    <p class="score-compare" id="compare"></p>
+
+    <a id="retake" class="btn">Retake test</a>
+    <a id="review" class="btn-outline">Review solutions</a>
+    <a href="progress.html" class="btn-outline">See all my trials</a>
+    <a href="topics.html" class="btn-outline" id="back2">Back to topics</a>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const subject = params.get("subject") || "Physics";
+    const topic = params.get("topic") || "Elasticity";
+    const where = "subject=" + subject + "&topic=" + encodeURIComponent(topic);
+    document.getElementById("back").href = "topics.html?subject=" + subject;
+    document.getElementById("back2").href = "topics.html?subject=" + subject;
+
+    // All saved trials for this subject and topic (old trials have no subject: they are Physics)
+    const trials = JSON.parse(localStorage.getItem("trials") || "[]")
+      .filter(function (t) { return (t.subject || "Physics") === subject && t.topic === topic; });
+
+    document.getElementById("title").textContent = topic + " · Your score";
+
+    if (trials.length === 0) {
+      document.getElementById("message").textContent = "No score yet. Finish a test to see your score here.";
+    } else {
+      const last = trials[trials.length - 1];
+      const pct = Math.round(last.correct / last.total * 100);
+
+      // Big score and ring
+      document.getElementById("score-big").textContent = last.correct + "/" + last.total;
+      document.getElementById("score-pct").textContent = pct + "%";
+      document.getElementById("ring").style.background =
+        "conic-gradient(#F59E0B " + pct + "%, #E2E8F0 0)";
+      document.getElementById("when").textContent =
+        "Trial " + trials.length + " · " + last.date;
+
+      // Message
+      let message;
+      if (pct >= 80) message = "🎉 Excellent! You really understand " + topic + ".";
+      else if (pct >= 50) message = "👍 Good effort! Review the solutions and try again.";
+      else message = "💪 Keep practising. Read each solution, then retake the test.";
+      document.getElementById("message").textContent = message;
+
+      // Compare with the trial before this one
+      const compare = document.getElementById("compare");
+      if (trials.length === 1) {
+        compare.textContent = "This is your first trial. Retake later to see your improvement.";
+      } else {
+        const prev = trials[trials.length - 2];
+        const prevPct = Math.round(prev.correct / prev.total * 100);
+        const diff = pct - prevPct;
+        if (diff > 0) {
+          compare.textContent = "▲ Up " + diff + " points from your last trial (" + prevPct + "%)";
+          compare.classList.add("up");
+        } else if (diff < 0) {
+          compare.textContent = "▼ Down " + (-diff) + " points from your last trial (" + prevPct + "%)";
+          compare.classList.add("down");
+        } else {
+          compare.textContent = "Same as your last trial (" + prevPct + "%)";
+        }
+      }
+    }
+
+    // Buttons
+    document.getElementById("retake").href = "question.html?" + where + "&n=0";
+    document.getElementById("review").href = "solution.html?" + where + "&n=0";
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

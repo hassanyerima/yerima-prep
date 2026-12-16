@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Me · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="top">
+    <div class="profile-head">
+      <div class="avatar" id="avatar">?</div>
+      <div>
+        <p class="headline profile-name" id="show-name">Student</p>
+        <span class="badge" id="show-year">JAMB 2027 · Free beta</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Name and exam year -->
+    <div class="box">
+      <p class="box-title">My details</p>
+
+      <label for="name">Full name</label>
+      <input id="name" type="text" placeholder="e.g. Amina Bello">
+
+      <label for="year">Which JAMB are you writing?</label>
+      <select id="year">
+        <option value="2027">JAMB 2027 UTME</option>
+        <option value="2028">JAMB 2028 UTME</option>
+      </select>
+
+      <button id="save" class="btn">Save</button>
+      <p class="saved" id="saved"></p>
+    </div>
+
+    <!-- 2. Study -->
+    <div class="box">
+      <p class="box-title">My study</p>
+      <a href="progress.html" class="topic">
+        <span class="topic-info">
+          <span class="topic-name">Score history</span>
+          <span class="topic-meta" id="history-meta">All your trials and improvement</span>
+        </span>
+        <span class="arrow">›</span>
+      </a>
+    </div>
+
+    <!-- 3. Reset -->
+    <div class="box">
+      <p class="box-title">Start again</p>
+      <p class="topic-meta">Deletes all your scores and trials on this phone. Your name is kept.</p>
+      <button id="reset" class="btn-outline full">Reset all my scores</button>
+      <p class="saved" id="reset-msg"></p>
+    </div>
+
+    <p class="version">Yerima Prep · version 1.0 beta</p>
+  </main>
+
+  <script>
+    // ---------- Load the saved profile ----------
+    const profile = JSON.parse(localStorage.getItem("profile") || "{}");
+    const nameInput = document.getElementById("name");
+    const yearSelect = document.getElementById("year");
+
+    nameInput.value = profile.name || "";
+    yearSelect.value = profile.year || "2027";
+
+    // ---------- Show name, initials and year at the top ----------
+    function showHeader() {
+      const name = profile.name || "Student";
+      const initials = name.split(" ")
+        .filter(function (w) { return w !== ""; })
+        .map(function (w) { return w[0]; })
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
+
+      document.getElementById("show-name").textContent = name;
+      document.getElementById("avatar").textContent = initials || "?";
+      document.getElementById("show-year").textContent = "JAMB " + (profile.year || "2027") + " · Free beta";
+    }
+    showHeader();
+
+    // ---------- Save ----------
+    document.getElementById("save").addEventListener("click", function () {
+      profile.name = nameInput.value.trim();
+      profile.year = yearSelect.value;
+      localStorage.setItem("profile", JSON.stringify(profile));
+      showHeader();
+      document.getElementById("saved").textContent = "✅ Saved";
+    });
+
+    // ---------- How many trials so far ----------
+    const trials = JSON.parse(localStorage.getItem("trials") || "[]");
+    if (trials.length > 0) {
+      document.getElementById("history-meta").textContent = trials.length + " tests taken so far";
+    }
+
+    // ---------- Reset ----------
+    document.getElementById("reset").addEventListener("click", function () {
+      const sure = confirm("Delete all your scores and trials? This cannot be undone.");
+      if (sure) {
+        localStorage.removeItem("trials");
+        localStorage.removeItem("run");
+        document.getElementById("reset-msg").textContent = "All scores deleted.";
+        document.getElementById("history-meta").textContent = "All your trials and improvement";
+      }
+    });
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

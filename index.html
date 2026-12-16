@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script>
+    // First visit? Send the student to the Welcome screen
+    if (!localStorage.getItem("profile")) {
+      window.location.href = "welcome.html";
+    }
+  </script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+            <div class="brand-left">
+        <img src="logo.svg" class="logo-img" alt="Yerima Prep logo">
+        <h1 class="logo"><span class="yerima">Yerima</span> <span class="prep">Prep</span></h1>
+      </div>
+      <span class="badge">Free beta</span>
+    </div>
+    <p class="headline" id="greeting">Welcome back</p>
+    <p class="subline" id="exam-line">Keep practising every day.</p>
+
+    <div class="home-card">
+      <div class="home-stats">
+        <div class="stat-plain"><span class="stat-num amber" id="streak">0</span><span class="stat-label">day streak 🔥</span></div>
+        <div class="stat-plain"><span class="stat-num" id="done">0</span><span class="stat-label">questions done</span></div>
+      </div>
+      <a class="next-btn" id="next-btn" href="topics.html">
+        <span class="next-text">
+          <span class="next-small" id="next-small">Start here</span>
+          <span class="next-big" id="next-big">Choose a topic</span>
+        </span>
+        <span class="next-arrow">→</span>
+      </a>
+      <a href="progress.html" class="progress-link">See my progress →</a>
+    </div>
+  </header>
+
+  <main>
+    <h2>Your subjects</h2>
+
+    <div class="subjects">
+      <a href="topics.html?subject=Physics" class="card live">
+        <span class="icon">⚛️</span>
+        <span class="name">Physics</span>
+        <span class="status ready" id="physics-status">Ready</span>
+      </a>
+
+      <a href="topics.html?subject=Chemistry" class="card live">
+        <span class="icon">🧪</span>
+        <span class="name">Chemistry</span>
+        <span class="status ready" id="chemistry-status">Ready</span>
+      </a>
+
+      <a href="topics.html?subject=Biology" class="card live">
+        <span class="icon">🌿</span>
+        <span class="name">Biology</span>
+        <span class="status ready" id="biology-status">Ready</span>
+      </a>
+
+      <a href="topics.html?subject=Mathematics" class="card live">
+        <span class="icon">➗</span>
+        <span class="name">Mathematics</span>
+        <span class="status ready" id="mathematics-status">Ready</span>
+      </a>
+    </div>
+
+    <div class="tip">
+      💡 Physics, Chemistry, Biology and Mathematics are all free during the beta.
+    </div>
+  </main>
+
+  <script src="questions.js"></script>
+  <script>
+    // ---------- Name and exam year ----------
+    const profile = JSON.parse(localStorage.getItem("profile") || "{}");
+    const firstName = (profile.name || "").split(" ")[0];
+    document.getElementById("greeting").textContent =
+      firstName ? "Welcome back, " + firstName : "Welcome back";
+    document.getElementById("exam-line").textContent =
+      "JAMB " + (profile.year || "2027") + " · Keep practising every day.";
+
+    // ---------- Subject cards: how many topics are ready ----------
+    function showReady(subject, id) {
+      const all = TOPICS.filter(function (t) { return t.subject === subject; });
+      const ready = all.filter(function (t) {
+        return QUESTIONS.some(function (q) { return q.subject === subject && q.topic === t.topic; });
+      });
+      const el = document.getElementById(id);
+      if (ready.length === 0) {
+        el.textContent = "Coming soon";
+        el.classList.remove("ready");
+      } else {
+        el.textContent = ready.length + " of " + all.length + " topics ready";
+      }
+    }
+    showReady("Physics", "physics-status");
+    showReady("Chemistry", "chemistry-status");
+    showReady("Biology", "biology-status");
+    showReady("Mathematics", "mathematics-status");
+
+    const trials = JSON.parse(localStorage.getItem("trials") || "[]");
+
+    // ---------- Questions done ----------
+    let done = 0;
+    trials.forEach(function (t) { done += t.total; });
+    document.getElementById("done").textContent = done;
+
+    // ---------- Day streak ----------
+    function dayText(d) { return d.toISOString().slice(0, 10); }
+
+    const days = new Set(trials.map(function (t) { return t.date; }));
+    let streak = 0;
+    const day = new Date();
+    if (!days.has(dayText(day))) {
+      day.setDate(day.getDate() - 1);
+    }
+    while (days.has(dayText(day))) {
+      streak = streak + 1;
+      day.setDate(day.getDate() - 1);
+    }
+    document.getElementById("streak").textContent = streak;
+
+    // ---------- Weakest topic ----------
+    // Old trials were saved before Chemistry existed: they are Physics
+    const latest = {};
+    const subjectOf = {};
+    trials.forEach(function (t) {
+      latest[t.topic] = Math.round(t.correct / t.total * 100);
+      subjectOf[t.topic] = t.subject || "Physics";
+    });
+
+    let weakest = null;
+    Object.keys(latest).forEach(function (topic) {
+      if (weakest === null || latest[topic] < latest[weakest]) {
+        weakest = topic;
+      }
+    });
+
+    if (weakest !== null) {
+      document.getElementById("next-small").textContent = "Weakest topic · " + weakest + " " + latest[weakest] + "%";
+      document.getElementById("next-big").textContent = "Practise " + weakest + " next";
+      document.getElementById("next-btn").href = "question.html?subject=" + subjectOf[weakest] +
+        "&topic=" + encodeURIComponent(weakest) + "&n=0";
+    }
+  </script>
+  <script src="nav.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

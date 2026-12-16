@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solution · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="top">
+    <a href="topics.html" class="back" id="back">← Topics</a>
+    <p class="headline">Full solution</p>
+    <p class="subline" id="where"></p>
+  </header>
+
+  <main>
+    <p class="question" id="question-text"></p>
+    <div id="diagram" class="diagram" hidden></div>
+    <div class="sol-card" id="sol-card"></div>
+
+    <div class="mistake">
+      <p class="mistake-title">⚠️ Common mistake</p>
+      <p id="mistake-text"></p>
+    </div>
+
+    <a id="next" class="btn">Next question</a>
+    <a href="topics.html" class="btn-outline" id="back2">Back to topics</a>
+  </main>
+
+  <script src="questions.js"></script>
+  <script>
+    // Which question? (same as on the Question page)
+    const params = new URLSearchParams(window.location.search);
+    const subject = params.get("subject") || "Physics";
+    const topic = params.get("topic") || "Elasticity";
+    const n = Number(params.get("n") || 0);
+    const list = QUESTIONS.filter(function (q) { return q.subject === subject && q.topic === topic; });
+    const where = "subject=" + subject + "&topic=" + encodeURIComponent(topic);
+    document.getElementById("back").href = "topics.html?subject=" + subject;
+    const q = list[n];
+
+    // Make maths look neat: 1/2 -> ½, ^2 -> ², " x " -> " × "
+    function tidy(text) {
+      return text
+                .replace(/1\/2(?!\d)/g, "½")
+        .replace(/\^(-?\d+)/g, "<sup>$1</sup>")
+        .replace(/ x /g, " × ");
+    }
+
+    document.getElementById("where").textContent = topic + " · Question " + (n + 1);
+    document.getElementById("question-text").textContent = q.question;
+    if (q.diagram) { const d = document.getElementById("diagram"); d.innerHTML = q.diagram; d.hidden = false; }
+    document.getElementById("mistake-text").innerHTML = tidy(q.common_mistake);
+
+    // Cut the explanation into parts at every blank line
+    const card = document.getElementById("sol-card");
+    const parts = q.explanation.split("\n\n");
+
+    parts.forEach(function (part) {
+      const lines = part.split("\n");
+      const first = lines[0].trim();
+
+      // The "Final answer" part goes in the green box
+      if (first.startsWith("Final answer")) {
+        const answer = first.replace("Final answer:", "").trim();
+        card.innerHTML += '<div class="final">Final answer: <strong>' + tidy(answer) + '</strong></div>';
+        return;
+      }
+
+      // The heading: Data / Required / Using the relation
+      if (first === "Using the relation") {
+        card.innerHTML += '<p class="sol-label center">' + first + '</p>';
+        card.innerHTML += '<p class="formula">' + tidy(lines[1]) + '</p>';
+        lines.slice(2).forEach(function (line) {
+          card.innerHTML += '<p class="working">' + tidy(line) + '</p>';
+        });
+      } else {
+        card.innerHTML += '<p class="sol-label">' + first + '</p>';
+        lines.slice(1).forEach(function (line) {
+          card.innerHTML += '<p class="working">' + tidy(line) + '</p>';
+        });
+      }
+    });
+
+    document.getElementById("back2").href = "topics.html?subject=" + subject;
+
+    // Next question button
+    const nextLink = document.getElementById("next");
+    if (n + 1 < list.length) {
+      nextLink.href = "question.html?" + where + "&n=" + (n + 1);
+    } else {
+      nextLink.href = "topics.html?subject=" + subject;
+      nextLink.textContent = "Finish topic";
+    }
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>

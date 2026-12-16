@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome · Yerima Prep</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <div class="welcome-hero">
+        <img src="logo.svg" class="logo-img big" alt="Yerima Prep logo">
+    <h1 class="logo big"><span class="yerima">Yerima</span> <span class="prep">Prep</span></h1>
+    <p class="welcome-tag">Understand it, don't just memorise it.</p>
+
+    <ul class="welcome-points">
+      <li>✅ JAMB-style Physics, Chemistry, Biology and Mathematics questions</li>
+      <li>📝 Every answer explained step by step</li>
+      <li>📈 See your scores improve</li>
+    </ul>
+  </div>
+
+  <main>
+    <div class="box">
+      <p class="box-title">Let's get you started</p>
+
+      <label for="name">Your name</label>
+      <input id="name" type="text" placeholder="e.g. Amina Bello">
+
+      <label for="year">Which JAMB are you writing?</label>
+      <select id="year">
+        <option value="2027">JAMB 2027 UTME</option>
+        <option value="2028">JAMB 2028 UTME</option>
+      </select>
+
+      <button id="start" class="btn">Start practising</button>
+      <p class="hint" id="hint"></p>
+    </div>
+
+    <p class="version">Free during the beta · works on any phone</p>
+  </main>
+
+  <script>
+    document.getElementById("start").addEventListener("click", function () {
+      const name = document.getElementById("name").value.trim();
+
+      // Ask for a name before continuing
+      if (name === "") {
+        document.getElementById("hint").textContent = "Please type your name first.";
+        return;
+      }
+
+      // Save the profile on the phone
+      const profile = {
+        name: name,
+        year: document.getElementById("year").value
+      };
+      localStorage.setItem("profile", JSON.stringify(profile));
+
+      // Go to Home
+      window.location.href = "index.html";
+    });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
